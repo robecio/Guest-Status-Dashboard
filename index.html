@@ -1,0 +1,95 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Status Dashboard</title>
+    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+</head>
+<body class="bg-gray-50 text-gray-800">
+    <div class="container mx-auto p-6">
+        <h1 class="text-2xl font-bold mb-4 text-center">Guest Status Dashboard</h1>
+
+        <div class="flex flex-col md:flex-row gap-4 mb-4 justify-center">
+            <input id="searchInput" type="text" placeholder="Search by Name or Group..." class="p-2 border rounded w-full md:w-1/3">
+            <select id="statusFilter" class="p-2 border rounded w-full md:w-1/4">
+                <option value="">All Statuses</option>
+            </select>
+        </div>
+
+        <div class="overflow-x-auto bg-white rounded shadow">
+            <table class="min-w-full table-auto" id="statusTable">
+                <thead class="bg-gray-100">
+                    <tr>
+                        <th class="px-4 py-2 border">Status</th>
+                        <th class="px-4 py-2 border">Date Submitted</th>
+                        <th class="px-4 py-2 border">Name</th>
+                        <th class="px-4 py-2 border">Group Name</th>
+                    </tr>
+                </thead>
+                <tbody id="tableBody"></tbody>
+            </table>
+        </div>
+    </div>
+
+<script>
+async function fetchData() {
+    const response = await fetch("status_data.json");
+    const data = await response.json();
+    return data;
+}
+
+function renderTable(data) {
+    const tableBody = document.getElementById("tableBody");
+    tableBody.innerHTML = "";
+    const statusFilter = document.getElementById("statusFilter").value.toLowerCase();
+    const searchQuery = document.getElementById("searchInput").value.toLowerCase();
+
+    let filtered = data.filter(row =>
+        (!statusFilter || row["Status"].toLowerCase() === statusFilter) &&
+        (
+            row["Name"].toLowerCase().includes(searchQuery) ||
+            row["Group Name"].toLowerCase().includes(searchQuery)
+        )
+    );
+
+    filtered.forEach(row => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+            <td class="border px-4 py-2 text-center">
+                <span class="px-2 py-1 rounded text-white ${
+                    row["Status"].toLowerCase().includes("confirmed") ? "bg-green-500" :
+                    row["Status"].toLowerCase().includes("pending") ? "bg-yellow-500" :
+                    "bg-gray-500"
+                }">${row["Status"]}</span>
+            </td>
+            <td class="border px-4 py-2 text-center">${row["Date Submitted"]}</td>
+            <td class="border px-4 py-2">${row["Name"]}</td>
+            <td class="border px-4 py-2">${row["Group Name"] || ""}</td>
+        `;
+        tableBody.appendChild(tr);
+    });
+}
+
+function populateStatusDropdown(data) {
+    const statuses = [...new Set(data.map(row => row["Status"]).filter(Boolean))];
+    const dropdown = document.getElementById("statusFilter");
+    statuses.forEach(status => {
+        const opt = document.createElement("option");
+        opt.value = status;
+        opt.textContent = status;
+        dropdown.appendChild(opt);
+    });
+}
+
+document.addEventListener("DOMContentLoaded", async () => {
+    const data = await fetchData();
+    populateStatusDropdown(data);
+    renderTable(data);
+    document.getElementById("statusFilter").addEventListener("change", () => renderTable(data));
+    document.getElementById("searchInput").addEventListener("input", () => renderTable(data));
+});
+</script>
+</body>
+</html>
